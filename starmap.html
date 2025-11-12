@@ -1,0 +1,891 @@
+// 在脚本开头替换emotions数组为：
+const emotions = JSON.parse(localStorage.getItem('emotions') || '[]').map((e, i) => ({
+    id: e.id,
+    name: e.text.substring(0, 10) + '...',
+    icon: '💫',
+    intensity: e.intensity,
+    color: e.color,
+    size: 60 + (e.intensity / 5),
+    x: 20 + (i * 15) % 60,
+    y: 20 + (i * 10) % 60,
+    description: e.text,
+    resonance: Math.floor(Math.random() * 20),
+    time: e.time
+}));
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotion Starry Sky</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            overflow: hidden;
+            background: #000;
+        }
+
+        #canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at bottom, #1B2735 0%, #090A0F 100%);
+        }
+
+        #connectionCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Star background */
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        .star.small {
+            width: 1px;
+            height: 1px;
+        }
+
+        .star.medium {
+            width: 2px;
+            height: 2px;
+        }
+
+        .star.large {
+            width: 3px;
+            height: 3px;
+        }
+
+        @keyframes twinkle {
+
+            0%,
+            100% {
+                opacity: 0.2;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 1;
+                transform: scale(1.5);
+            }
+        }
+
+        /* Shooting star effect */
+        .shooting-star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+            box-shadow: 0 0 10px 2px rgba(255, 255, 255, 0.5);
+            animation: shoot 3s linear infinite;
+        }
+
+        @keyframes shoot {
+            0% {
+                transform: translate(0, 0);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translate(-300px, 300px);
+                opacity: 0;
+            }
+        }
+
+        /* Top left tip box */
+        .tip-box {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            padding: 15px 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: white;
+            z-index: 10;
+        }
+
+        .tip-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .tip-desc {
+            font-size: 12px;
+            opacity: 0.7;
+        }
+
+        /* Emotion dots */
+        .emotion-dot {
+            position: absolute;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+            animation: float 8s ease-in-out infinite;
+            overflow: visible;
+        }
+
+        /* Different dots have different floating animations */
+        .emotion-dot:nth-child(1) {
+            animation: float1 10s ease-in-out infinite;
+        }
+
+        .emotion-dot:nth-child(2) {
+            animation: float2 12s ease-in-out infinite;
+        }
+
+        .emotion-dot:nth-child(3) {
+            animation: float3 15s ease-in-out infinite;
+        }
+
+        .emotion-dot:nth-child(4) {
+            animation: float4 11s ease-in-out infinite;
+        }
+
+        .emotion-dot:nth-child(5) {
+            animation: float5 13s ease-in-out infinite;
+        }
+
+        @keyframes float1 {
+
+            0%,
+            100% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+
+            25% {
+                transform: translate(20px, -15px) rotate(5deg);
+            }
+
+            50% {
+                transform: translate(-10px, -25px) rotate(-5deg);
+            }
+
+            75% {
+                transform: translate(-15px, 10px) rotate(3deg);
+            }
+        }
+
+        @keyframes float2 {
+
+            0%,
+            100% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+
+            25% {
+                transform: translate(-15px, 20px) rotate(-5deg);
+            }
+
+            50% {
+                transform: translate(25px, 15px) rotate(5deg);
+            }
+
+            75% {
+                transform: translate(10px, -20px) rotate(-3deg);
+            }
+        }
+
+        @keyframes float3 {
+
+            0%,
+            100% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+
+            25% {
+                transform: translate(15px, 20px) rotate(4deg);
+            }
+
+            50% {
+                transform: translate(-20px, 10px) rotate(-4deg);
+            }
+
+            75% {
+                transform: translate(20px, -15px) rotate(2deg);
+            }
+        }
+
+        @keyframes float4 {
+
+            0%,
+            100% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+
+            25% {
+                transform: translate(-20px, -10px) rotate(-4deg);
+            }
+
+            50% {
+                transform: translate(15px, -20px) rotate(4deg);
+            }
+
+            75% {
+                transform: translate(-10px, 15px) rotate(-2deg);
+            }
+        }
+
+        @keyframes float5 {
+
+            0%,
+            100% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+
+            25% {
+                transform: translate(10px, -20px) rotate(3deg);
+            }
+
+            50% {
+                transform: translate(-15px, 15px) rotate(-3deg);
+            }
+
+            75% {
+                transform: translate(20px, 20px) rotate(5deg);
+            }
+        }
+
+        .emotion-dot:hover {
+            transform: scale(1.2) !important;
+            box-shadow: 0 0 30px currentColor;
+            animation-play-state: paused;
+        }
+
+        /* Dot glow effect */
+        .emotion-dot::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 100%;
+            height: 100%;
+            background: inherit;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            opacity: 0.3;
+            animation: pulse 2s ease-in-out infinite;
+            z-index: -1;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 0.3;
+            }
+
+            50% {
+                transform: translate(-50%, -50%) scale(1.5);
+                opacity: 0;
+            }
+        }
+
+        /* Dot halo effect */
+        .emotion-dot::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 150%;
+            height: 150%;
+            background: radial-gradient(circle, currentColor 0%, transparent 70%);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            opacity: 0.1;
+            animation: glow 3s ease-in-out infinite alternate;
+            z-index: -2;
+        }
+
+        @keyframes glow {
+            0% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 0.1;
+            }
+
+            100% {
+                transform: translate(-50%, -50%) scale(1.3);
+                opacity: 0.2;
+            }
+        }
+
+        .emotion-label {
+            position: absolute;
+            top: -25px;
+            font-size: 12px;
+            white-space: nowrap;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        /* Bottom statistics */
+        .stats-box {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            padding: 15px 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: white;
+            z-index: 10;
+            font-size: 14px;
+        }
+
+        /* Add button */
+        .add-btn {
+            position: fixed;
+            bottom: 100px;
+            right: 40px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            font-size: 32px;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(118, 75, 162, 0.5);
+            transition: transform 0.3s;
+            z-index: 10;
+        }
+
+        .add-btn:hover {
+            transform: scale(1.1);
+        }
+
+        /* Detail modal */
+        .detail-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .detail-modal.show {
+            display: flex;
+        }
+
+        .detail-content {
+            background: #1a1a1a;
+            border-radius: 20px;
+            padding: 30px;
+            width: 90%;
+            max-width: 400px;
+            color: white;
+            position: relative;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            opacity: 0.6;
+        }
+
+        .close-btn:hover {
+            opacity: 1;
+        }
+
+        .emotion-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .emotion-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            border: 2px solid currentColor;
+        }
+
+        .emotion-title {
+            flex: 1;
+        }
+
+        .emotion-name {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .emotion-tag {
+            font-size: 12px;
+            color: #ff6b6b;
+        }
+
+        .detail-section {
+            margin-bottom: 25px;
+        }
+
+        .section-label {
+            font-size: 14px;
+            opacity: 0.7;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .intensity-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .intensity-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s;
+        }
+
+        .intensity-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            opacity: 0.5;
+            margin-top: 5px;
+        }
+
+        .description-text {
+            font-size: 16px;
+            line-height: 1.6;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+        }
+
+        .resonance-value {
+            font-size: 24px;
+            font-weight: bold;
+            margin-right: 5px;
+        }
+
+        .resonance-desc {
+            font-size: 14px;
+            opacity: 0.7;
+        }
+
+        .timestamp {
+            font-size: 14px;
+            opacity: 0.7;
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: transform 0.2s;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Bottom action buttons */
+        .bottom-actions {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 15px;
+            z-index: 10;
+        }
+
+        .icon-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .icon-btn:hover {
+            background: rgba(0, 0, 0, 0.8);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Star background -->
+    <div class="stars" id="stars"></div>
+
+    <!-- Connection canvas -->
+    <canvas id="connectionCanvas"></canvas>
+
+    <!-- Canvas -->
+    <div id="canvas"></div>
+
+    <!-- Top left tip -->
+    <div class="tip-box">
+        <div class="tip-title">Star Map Mode</div>
+        <div class="tip-desc">Macro view, see overall distribution</div>
+    </div>
+
+    <!-- Bottom statistics -->
+    <div class="stats-box">
+        <span>Particles: <strong id="particleCount">0</strong></span>
+        <span style="margin: 0 15px;">Energy: <strong id="energyCount">0</strong></span>
+        <span>Today's Clicks: <strong id="todayClick">0/100</strong></span>
+    </div>
+
+    <!-- Add button -->
+    <button class="add-btn">+</button>
+
+    <!-- Bottom icon buttons -->
+    <div class="bottom-actions">
+        <button class="icon-btn" title="Statistics">📊</button>
+        <button class="icon-btn" title="Settings">🌐</button>
+        <button class="icon-btn" title="More">⚙️</button>
+    </div>
+
+    <!-- Detail modal -->
+    <div class="detail-modal" id="detailModal">
+        <div class="detail-content">
+            <button class="close-btn" onclick="closeDetail()">×</button>
+
+            <div class="emotion-header">
+                <div class="emotion-icon" id="detailIcon" style="color: #ff6b6b;">
+                    🔥
+                </div>
+                <div class="emotion-title">
+                    <div class="emotion-name" id="detailName">Passion</div>
+                    <div class="emotion-tag">Emotion Particle</div>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <div class="section-label">⚡ Emotion Intensity</div>
+                <div style="font-size: 32px; font-weight: bold;" id="detailIntensity">95</div>
+                <div class="intensity-bar">
+                    <div class="intensity-fill" id="intensityFill" style="width: 95%"></div>
+                </div>
+                <div class="intensity-labels">
+                    <span>Weak</span>
+                    <span>Strong</span>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <div class="section-label">✨ Emotion Description</div>
+                <div class="description-text" id="detailDesc">
+                    Full of energy today!
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <div class="section-label">♥ Energy Resonance</div>
+                <div>
+                    <span class="resonance-value" id="detailResonance">8</span>
+                    <span class="resonance-desc">times cosmic energy injection</span>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <div class="section-label">🕐 Created Time</div>
+                <div class="timestamp" id="detailTime">2025/10/29 19:33</div>
+            </div>
+
+            <button class="action-btn">♥ Inject Energy</button>
+        </div>
+    </div>
+
+    <script>
+        // Emotion data
+        const emotions = JSON.parse(localStorage.getItem('emotions') || '[]').map((e, i) => ({
+    id: e.id,
+    name: e.text.substring(0, 10) + '...',
+    icon: '💫',
+    intensity: e.intensity,
+    color: e.color,
+    size: 60 + (e.intensity / 5),
+    x: 20 + (i * 15) % 60,
+    y: 20 + (i * 10) % 60,
+    description: e.text,
+    resonance: Math.floor(Math.random() * 20),
+    time: e.time
+}));
+
+        // Canvas setup
+        const canvas = document.getElementById('connectionCanvas');
+        const ctx = canvas.getContext('2d');
+        let emotionPositions = [];
+
+        // Set Canvas size
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        // Calculate emotion dot positions
+        function calculateEmotionPositions() {
+            emotionPositions = emotions.map(emotion => ({
+                x: (emotion.x / 100) * window.innerWidth,
+                y: (emotion.y / 100) * window.innerHeight,
+                color: emotion.color,
+                size: emotion.size
+            }));
+        }
+
+        // Draw connections
+        function drawConnections() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw connection lines between dots
+            for (let i = 0; i < emotionPositions.length; i++) {
+                for (let j = i + 1; j < emotionPositions.length; j++) {
+                    const pos1 = emotionPositions[i];
+                    const pos2 = emotionPositions[j];
+                    const distance = Math.sqrt(
+                        Math.pow(pos2.x - pos1.x, 2) + Math.pow(pos2.y - pos1.y, 2)
+                    );
+                    
+                    // Only draw connection lines for nearby dots
+                    if (distance < 300) {
+                        const opacity = (1 - distance / 300) * 0.3;
+                        const gradient = ctx.createLinearGradient(pos1.x, pos1.y, pos2.x, pos2.y);
+                        gradient.addColorStop(0, pos1.color + Math.floor(opacity * 255).toString(16).padStart(2, '0'));
+                        gradient.addColorStop(1, pos2.color + Math.floor(opacity * 255).toString(16).padStart(2, '0'));
+                        
+                        ctx.beginPath();
+                        ctx.moveTo(pos1.x, pos1.y);
+                        ctx.lineTo(pos2.x, pos2.y);
+                        ctx.strokeStyle = gradient;
+                        ctx.lineWidth = 1;
+                        ctx.stroke();
+                    }
+                }
+            }
+            
+            requestAnimationFrame(drawConnections);
+        }
+
+        // Listen for window resize
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            calculateEmotionPositions();
+        });
+
+        // Create star background
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            
+            // Create stars of different sizes
+            const sizes = ['small', 'medium', 'large'];
+            const counts = [150, 80, 30]; // More small stars, fewer large stars
+            
+            sizes.forEach((size, index) => {
+                for (let i = 0; i < counts[index]; i++) {
+                    const star = document.createElement('div');
+                    star.className = `star ${size}`;
+                    star.style.left = Math.random() * 100 + '%';
+                    star.style.top = Math.random() * 100 + '%';
+                    star.style.animationDelay = Math.random() * 3 + 's';
+                    star.style.animationDuration = (2 + Math.random() * 3) + 's';
+                    starsContainer.appendChild(star);
+                }
+            });
+            
+            // Create shooting stars
+            createShootingStars();
+        }
+
+        // Create shooting star effect
+        function createShootingStars() {
+            const starsContainer = document.getElementById('stars');
+            
+            function addShootingStar() {
+                const star = document.createElement('div');
+                star.className = 'shooting-star';
+                star.style.left = (50 + Math.random() * 50) + '%';
+                star.style.top = Math.random() * 30 + '%';
+                star.style.animationDuration = (2 + Math.random() * 2) + 's';
+                starsContainer.appendChild(star);
+                
+                // Remove after animation ends
+                setTimeout(() => {
+                    star.remove();
+                }, 3000);
+            }
+            
+            // Periodically create shooting stars
+            setInterval(() => {
+                if (Math.random() > 0.7) { // 30% chance of shooting star
+                    addShootingStar();
+                }
+            }, 3000);
+        }
+
+        // Create emotion dots
+        function createEmotionDots() {
+            const canvas = document.getElementById('canvas');
+            emotions.forEach((emotion, index) => {
+                const dot = document.createElement('div');
+                dot.className = 'emotion-dot';
+                dot.style.width = emotion.size + 'px';
+                dot.style.height = emotion.size + 'px';
+                dot.style.backgroundColor = emotion.color;
+                dot.style.left = emotion.x + '%';
+                dot.style.top = emotion.y + '%';
+                dot.style.boxShadow = `0 0 20px ${emotion.color}, 0 0 40px ${emotion.color}40`;
+                dot.style.zIndex = '5';
+                
+                // Add label
+                const label = document.createElement('div');
+                label.className = 'emotion-label';
+                label.textContent = emotion.intensity;
+                dot.appendChild(label);
+                
+                // Click event
+                dot.addEventListener('click', () => showDetail(emotion));
+                
+                canvas.appendChild(dot);
+            });
+        }
+
+        // Show detail
+        function showDetail(emotion) {
+            const modal = document.getElementById('detailModal');
+            document.getElementById('detailIcon').innerHTML = emotion.icon;
+            document.getElementById('detailIcon').style.color = emotion.color;
+            document.getElementById('detailName').textContent = emotion.name;
+            document.getElementById('detailIntensity').textContent = emotion.intensity;
+            document.getElementById('intensityFill').style.width = emotion.intensity + '%';
+            document.getElementById('detailDesc').textContent = emotion.description;
+            document.getElementById('detailResonance').textContent = emotion.resonance;
+            document.getElementById('detailTime').textContent = emotion.time;
+            
+            modal.classList.add('show');
+            
+            // Update click statistics
+            updateTodayClick();
+        }
+
+        // Close detail
+        function closeDetail() {
+            document.getElementById('detailModal').classList.remove('show');
+        }
+
+        // Update statistics
+        function updateStats() {
+            document.getElementById('particleCount').textContent = emotions.length;
+            const totalEnergy = emotions.reduce((sum, e) => sum + e.resonance, 0) * 5;
+            document.getElementById('energyCount').textContent = totalEnergy;
+        }
+
+        // Update today's clicks
+        let clickCount = 0;
+        function updateTodayClick() {
+            clickCount++;
+            document.getElementById('todayClick').textContent = `${clickCount}/100`;
+        }
+
+        // Add button click
+        document.querySelector('.add-btn').addEventListener('click', () => {
+            alert('Add new emotion feature (can be expanded)');
+        });
+
+        // Click modal background to close
+        document.getElementById('detailModal').addEventListener('click', (e) => {
+            if (e.target.id === 'detailModal') {
+                closeDetail();
+            }
+        });
+
+        // Initialize
+        resizeCanvas();
+        calculateEmotionPositions();
+        createStars();
+        createEmotionDots();
+        updateStats();
+        drawConnections();
+    </script>
+</body>
+
+</html>
